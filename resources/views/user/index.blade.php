@@ -28,13 +28,13 @@
     <div class="container mx-auto px-4 py-8">
         <div id="itemsGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             @foreach($items as $item)
-            <div class="bg-white rounded-lg shadow p-4 item-card flex flex-col">
-                <div class="aspect-square bg-gray-100 rounded mb-3 flex items-center justify-center">
-                    <span class="text-4xl">📦</span>
-                </div>
+            <div class="bg-white rounded-lg shadow p-4 item-card flex flex-col text-center">
+                {{-- Hapus gambar, jadi hanya nama dan stok --}}
                 <h3 class="font-semibold text-lg mb-2 flex-grow">{{ $item->name }}</h3>
-                <p class="text-sm text-gray-600 mb-3">Stok: <span class="font-bold">{{ $item->available_stock }}</span></p>
-                <div class="flex items-center gap-2 mt-auto">
+                <p class="text-sm text-gray-600 mb-3">
+                    Stok: <span class="font-bold">{{ $item->available_stock }}</span>
+                </p>
+                <div class="flex items-center justify-center gap-2 mt-auto">
                     <button onclick="decreaseQty({{ $item->id }})" 
                             class="w-10 h-10 bg-gray-200 rounded flex items-center justify-center hover:bg-gray-300 text-lg font-bold transition-colors">-</button>
                     <input type="number" id="qty-{{ $item->id }}" value="0" min="0" max="{{ $item->available_stock }}"
@@ -120,7 +120,6 @@ function goToCart() {
 }
 
 function showToast(message, type = 'success') {
-    // Remove existing toasts
     document.querySelectorAll('.toast-notification').forEach(t => t.remove());
 
     const bgColor = type === 'success' ? 'bg-green-500' : 'bg-red-500';
@@ -150,21 +149,17 @@ function loadCartToInputs() {
     }
 }
 
-// Load cart from localStorage on page load
+// Load cart on page load
 loadCartToInputs();
 
-// Search functionality
+// Search filter
 document.getElementById('searchInput').addEventListener('input', function(e) {
     const searchTerm = e.target.value.toLowerCase();
     const items = document.querySelectorAll('.item-card');
     
     items.forEach(item => {
         const itemName = item.querySelector('h3').textContent.toLowerCase();
-        if (itemName.includes(searchTerm)) {
-            item.style.display = 'flex'; // Use flex to maintain layout
-        } else {
-            item.style.display = 'none';
-        }
+        item.style.display = itemName.includes(searchTerm) ? 'flex' : 'none';
     });
 });
 </script>

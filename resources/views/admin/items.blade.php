@@ -63,11 +63,25 @@
                         <td class="px-6 py-4">{{ $item->available_stock }}</td>
                         <td class="px-6 py-4">{{ $item->unavailable_stock }}</td>
                         <td class="px-6 py-4">{{ $item->most_borrowed }}</td>
-                        <td class="px-6 py-4">
+                        <td class="px-6 py-4 flex gap-2">
+                            <!-- Tombol Tambah Stok -->
                             <button onclick="openStockModal({{ $item->id }}, '{{ $item->name }}')" 
                                 class="bg-green-600 text-white px-4 py-1 rounded text-sm hover:bg-green-700">
                                 Tambah Stok
                             </button>
+
+                            <!-- Tombol Hapus Barang -->
+                            <form id="deleteForm-{{ $item->id }}" 
+                                  action="{{ route('admin.items.delete', $item->id) }}" 
+                                  method="POST" 
+                                  onsubmit="return confirmDelete(event, '{{ $item->name }}')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" 
+                                    class="bg-red-600 text-white px-4 py-1 rounded text-sm hover:bg-red-700">
+                                    Hapus
+                                </button>
+                            </form>
                         </td>
                     </tr>
                     @endforeach
@@ -153,6 +167,13 @@ function openStockModal(itemId, itemName) {
 
 function closeStockModal() {
     document.getElementById('stockModal').classList.add('hidden');
+}
+
+function confirmDelete(event, itemName) {
+    event.preventDefault();
+    if (confirm(`Apakah kamu yakin ingin menghapus barang "${itemName}"? Tindakan ini tidak bisa dibatalkan.`)) {
+        event.target.submit();
+    }
 }
 </script>
 @endsection

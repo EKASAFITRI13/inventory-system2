@@ -90,7 +90,6 @@ function displayCart() {
 
     container.innerHTML = cart.map(item => `
         <div class="bg-white rounded-lg shadow p-4 flex flex-col" data-item-id="${item.id}">
-            <div class="aspect-square bg-gray-100 rounded mb-3 flex items-center justify-center"><span class="text-4xl">📦</span></div>
             <h3 class="font-semibold text-gray-800 mb-2 flex-grow">${item.name}</h3>
             <p class="text-sm text-gray-600 mb-3">Jumlah: <span class="font-bold text-red-600">${item.quantity}</span></p>
             

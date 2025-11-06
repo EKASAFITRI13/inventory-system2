@@ -1,5 +1,4 @@
 <?php
-// app/Http/Controllers/AdminController.php
 
 namespace App\Http\Controllers;
 
@@ -12,24 +11,42 @@ class AdminController extends Controller
 {
     public function dashboard()
     {
-        $totalItems = Item::sum('total_stock');
-        $availableStock = Item::sum('available_stock');
-        $unavailableStock = Item::sum('unavailable_stock');
-        $mostBorrowed = Item::sum('most_borrowed');
+        // 🔹 Total jenis barang
+        $totalItems = Item::count();
 
-        $items = Item::all();
+        // 🔹 Barang dengan stok akan habis (< 10)
+        $lowStockItems = Item::where('available_stock', '<', 10)
+            ->where('available_stock', '>', 0)
+            ->pluck('name');
+
+        // 🔹 Barang dengan stok tidak tersedia (0)
+        $outOfStockItems = Item::where('available_stock', '=', 0)
+            ->pluck('name');
+
+        // 🔹 Barang dengan stok paling banyak
+        $mostStockItem = Item::orderByDesc('available_stock')->first();
+
+        // 🔹 Transaksi terakhir
         $recentBorrowings = Borrowing::with('item')
             ->orderBy('created_at', 'desc')
             ->take(10)
             ->get();
 
+        // 🔹 Data untuk grafik "barang paling banyak dipinjam"
+        $topBorrowedItems = Borrowing::select('item_id', DB::raw('SUM(quantity) as total_borrowed'))
+            ->groupBy('item_id')
+            ->orderByDesc('total_borrowed')
+            ->with('item')
+            ->take(10)
+            ->get();
+
         return view('admin.dashboard', compact(
             'totalItems',
-            'availableStock',
-            'unavailableStock',
-            'mostBorrowed',
-            'items',
-            'recentBorrowings'
+            'lowStockItems',
+            'outOfStockItems',
+            'mostStockItem',
+            'recentBorrowings',
+            'topBorrowedItems'
         ));
     }
 
@@ -75,6 +92,19 @@ class AdminController extends Controller
         return back()->with('success', 'Stok berhasil ditambahkan!');
     }
 
+    public function deleteItem($id)
+    {
+        $item = Item::findOrFail($id);
+
+        // 🔹 Cegah hapus barang yang sedang dipinjam
+        if ($item->unavailable_stock > 0) {
+            return back()->with('error', 'Barang tidak bisa dihapus karena masih ada yang dipinjam!');
+        }
+
+        $item->delete();
+        return back()->with('success', 'Barang berhasil dihapus!');
+    }
+
     public function borrowings()
     {
         $borrowings = Borrowing::with('item')->orderBy('created_at', 'desc')->get();
@@ -84,7 +114,7 @@ class AdminController extends Controller
     public function returnItem($id)
     {
         $borrowing = Borrowing::findOrFail($id);
-        
+
         if ($borrowing->status === 'konfirmasi') {
             return back()->with('error', 'Barang sudah diambil!');
         }

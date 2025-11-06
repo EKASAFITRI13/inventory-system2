@@ -1,4 +1,3 @@
-<!-- resources/views/admin/dashboard.blade.php -->
 @extends('layouts.app')
 
 @section('title', 'Dashboard Admin')
@@ -11,23 +10,12 @@
             <h1 class="text-xl font-bold">DASHBOARD</h1>
         </div>
         <nav class="mt-6">
-            <a href="{{ route('admin.dashboard') }}" 
-                class="block px-6 py-3 bg-blue-800 hover:bg-blue-700">
-                DASHBOARD
-            </a>
-            <a href="{{ route('admin.items') }}" 
-                class="block px-6 py-3 hover:bg-blue-800">
-                Stok Barang
-            </a>
-            <a href="{{ route('admin.borrowings') }}" 
-                class="block px-6 py-3 hover:bg-blue-800">
-                Transaksi
-            </a>
+            <a href="{{ route('admin.dashboard') }}" class="block px-6 py-3 bg-blue-800 hover:bg-blue-700">DASHBOARD</a>
+            <a href="{{ route('admin.items') }}" class="block px-6 py-3 hover:bg-blue-800">Stok Barang</a>
+            <a href="{{ route('admin.borrowings') }}" class="block px-6 py-3 hover:bg-blue-800">Transaksi</a>
             <form action="{{ route('admin.logout') }}" method="POST" class="mt-6">
                 @csrf
-                <button type="submit" class="w-full text-left px-6 py-3 hover:bg-blue-800">
-                    Log Out
-                </button>
+                <button type="submit" class="w-full text-left px-6 py-3 hover:bg-blue-800">Log Out</button>
             </form>
         </nav>
     </div>
@@ -38,30 +26,55 @@
 
         <!-- Stats Cards -->
         <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <!-- Total Barang -->
             <div class="bg-white rounded-lg shadow p-6">
                 <h3 class="text-gray-600 text-sm mb-2">Total Barang</h3>
                 <p class="text-3xl font-bold">{{ $totalItems }}</p>
             </div>
+
+            <!-- Stock Akan Habis -->
             <div class="bg-white rounded-lg shadow p-6">
-                <h3 class="text-gray-600 text-sm mb-2">Stock akan habis</h3>
-                <p class="text-3xl font-bold">{{ $availableStock }}</p>
+                <h3 class="text-gray-600 text-sm mb-2">Stock Akan Habis (&lt;10)</h3>
+                @if($lowStockItems->isEmpty())
+                    <p class="text-gray-500 text-sm">Tidak ada</p>
+                @else
+                    <ul class="text-sm text-gray-700 list-disc ml-4">
+                        @foreach($lowStockItems as $name)
+                            <li>{{ $name }}</li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
+
+            <!-- Stock Tidak Tersedia -->
             <div class="bg-white rounded-lg shadow p-6">
-                <h3 class="text-gray-600 text-sm mb-2">Stock tidak tersedia</h3>
-                <p class="text-3xl font-bold">{{ $unavailableStock }}</p>
+                <h3 class="text-gray-600 text-sm mb-2">Stock Tidak Tersedia</h3>
+                @if($outOfStockItems->isEmpty())
+                    <p class="text-gray-500 text-sm">Tidak ada</p>
+                @else
+                    <ul class="text-sm text-gray-700 list-disc ml-4">
+                        @foreach($outOfStockItems as $name)
+                            <li>{{ $name }}</li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
+
+            <!-- Stock Paling Banyak -->
             <div class="bg-white rounded-lg shadow p-6">
-                <h3 class="text-gray-600 text-sm mb-2">Stock paling banyak</h3>
-                <p class="text-3xl font-bold">{{ $mostBorrowed }}</p>
+                <h3 class="text-gray-600 text-sm mb-2">Stock Paling Banyak</h3>
+                @if($mostStockItem)
+                    <p class="font-bold text-lg">{{ $mostStockItem->name }}</p>
+                    <p class="text-sm text-gray-600">Stok: {{ $mostStockItem->available_stock }}</p>
+                @else
+                    <p class="text-gray-500 text-sm">Tidak ada data</p>
+                @endif
             </div>
         </div>
 
         <!-- Chart -->
         <div class="bg-white rounded-lg shadow p-6 mb-8">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="font-bold text-lg">Barang Paling Banyak Diminati</h3>
-                <button class="text-gray-600">▼</button>
-            </div>
+            <h3 class="font-bold text-lg mb-4">Barang Paling Banyak Diminati</h3>
             <canvas id="chartCanvas" width="800" height="300"></canvas>
         </div>
 
@@ -101,50 +114,40 @@
         </div>
     </div>
 </div>
-
 @endsection
 
 @section('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-const canvas = document.getElementById('chartCanvas');
-const ctx = canvas.getContext('2d');
+    const ctx = document.getElementById('chartCanvas').getContext('2d');
+    const topItems = @json($topBorrowedItems);
 
-const items = @json($items);
-const data = items.map(item => ({
-    name: item.name,
-    total: item.total_stock,
-    available: item.available_stock,
-    unavailable: item.unavailable_stock
-}));
+    const labels = topItems.map(item => item.item.name);
+    const data = topItems.map(item => item.total_borrowed);
 
-const barWidth = 40;
-const spacing = 20;
-const startX = 50;
-const maxHeight = 250;
-const maxValue = Math.max(...data.map(d => Math.max(d.total, d.available, d.unavailable)));
-
-data.forEach((item, index) => {
-    const x = startX + (index * (barWidth * 3 + spacing));
-    
-    const totalHeight = (item.total / maxValue) * maxHeight;
-    const availableHeight = (item.available / maxValue) * maxHeight;
-    const unavailableHeight = (item.unavailable / maxValue) * maxHeight;
-    
-    ctx.fillStyle = '#6366f1';
-    ctx.fillRect(x, 300 - totalHeight, barWidth, totalHeight);
-    
-    ctx.fillStyle = '#ec4899';
-    ctx.fillRect(x + barWidth, 300 - availableHeight, barWidth, availableHeight);
-    
-    ctx.fillStyle = '#f97316';
-    ctx.fillRect(x + barWidth * 2, 300 - unavailableHeight, barWidth, unavailableHeight);
-});
-
-ctx.fillStyle = '#000';
-ctx.font = '12px Arial';
-data.forEach((item, index) => {
-    const x = startX + (index * (barWidth * 3 + spacing));
-    ctx.fillText(item.name.substring(0, 10), x, 320);
-});
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Jumlah Dipinjam',
+                data: data,
+                backgroundColor: '#6366f1'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                title: { display: true, text: 'Barang Paling Banyak Dipinjam' }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 }
+                }
+            }
+        }
+    });
 </script>
 @endsection
