@@ -34,17 +34,45 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     // ITEM MANAGEMENT
     Route::get('/items', [AdminController::class, 'items'])->name('items');
     Route::post('/items', [AdminController::class, 'storeItem'])->name('items.store');
+
+    // Legacy: route yang menambah stok spesifik (bila ada fitur modal lama)
     Route::post('/items/{id}/stock', [AdminController::class, 'updateStock'])->name('items.stock');
-    Route::delete('/items/{id}', [AdminController::class, 'deleteItem'])->name('items.delete'); // ✅ Tambahan baru
+
+    // Route baru untuk edit item (nama / total stock / tambah stock opsional)
+    Route::put('/items/{id}/edit', [AdminController::class, 'updateItem'])->name('items.update');
+
+    // Hapus item
+    Route::delete('/items/{id}', [AdminController::class, 'deleteItem'])->name('items.delete');
 
     // BORROWING MANAGEMENT
     Route::get('/borrowings', [AdminController::class, 'borrowings'])->name('borrowings');
     Route::post('/borrowings/{id}/return', [AdminController::class, 'returnItem'])->name('borrowings.return');
+    
+    // ========================================
+    // 🆕 SINGLE ACTIONS (Konfirmasi & Cancel)
+    // ========================================
+    Route::post('/borrowings/{id}/confirm', [AdminController::class, 'confirmBorrowing'])->name('borrowings.confirm');
+    Route::post('/borrowings/{id}/cancel', [AdminController::class, 'cancelBorrowing'])->name('borrowings.cancel');
+    
+    // ========================================
+    // 🆕 BULK ACTIONS
+    // ========================================
+    Route::post('/borrowings/bulk-confirm', [AdminController::class, 'bulkConfirm'])->name('borrowings.bulk-confirm');
+    Route::post('/borrowings/bulk-cancel', [AdminController::class, 'bulkCancel'])->name('borrowings.bulk-cancel');
 });
 
-// =======================
-// 🔹 OPTIONAL: REDIRECT AGAR LOGIN ADMIN KE DASHBOARD
-// =======================
+// OPTIONAL: redirect agar /admin menuju dashboard
 Route::get('/admin', function () {
     return redirect()->route('admin.dashboard');
 });
+
+Route::get('/test-email', function() {
+    $item = \App\Models\Item::where('available_stock', '<=', 20)->first();
+    
+    if ($item) {
+        Mail::to(config('mail.admin_email'))->send(new \App\Mail\LowStockNotification($item));
+        return 'Email sent!';
+    }
+    
+    return 'No low stock items found';
+})->middleware('auth');

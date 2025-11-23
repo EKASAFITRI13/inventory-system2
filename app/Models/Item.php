@@ -17,7 +17,6 @@ class Item extends Model
         'available_stock',
         'unavailable_stock',
         'most_borrowed',
-        'image'
     ];
 
     public function borrowings()

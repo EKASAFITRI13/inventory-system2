@@ -8,12 +8,12 @@
     <div class="bg-white rounded-lg shadow-lg p-8 w-full max-w-md">
         <!-- Logo -->
         <div class="text-center mb-8">
-            <img src="{{ asset('Logo_Pertamina.png') }}" alt="Logo Pertamina" class="mx-auto w-48">
+            <img src="{{ asset('logo.jpeg') }}" alt="Logo Pertamina" class="mx-auto w-48">
         </div>
 
         <div class="mb-6">
-            <h2 class="text-lg font-bold mb-2">HALO! SELAMAT DATANG DI PERTAMINA GAS NEGARA</h2>
-            <p class="text-sm text-gray-600">Silahkan masukan nama dan fungsi anda</p>
+            <h2 class="text-lg font-bold mb-2">HALO! SELAMAT DATANG DI PERTAMINA GAS</h2>
+            <p class="text-sm text-gray-600">Silahkan masukan username dan password</p>
         </div>
 
         <!-- Login Form -->
